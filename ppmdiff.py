@@ -1,7 +1,6 @@
-from data import Header, Pixel, Image, MalformedPixelError,\
-        PartialPixelError, P3InvalidHeaderError
+from data import Header, Pixel, MalformedPixelError, PartialPixelError, P3InvalidHeaderError
 import sys
-from typing import List, TextIO
+from typing import List, NoReturn, TextIO, cast
 import utility
 
 OUT_FILE_DIGITAL = 'diffimage_digital.ppm'
@@ -40,9 +39,9 @@ def prog_name(argv: List[str]) -> str:
 
 # Print an error message and exit.
 # input: error message as a string
-def error(msg: str) -> None:
+def error(msg: str) -> NoReturn:
     print('{}'.format(msg), file=sys.stderr)
-    sys.exit(1)
+    raise SystemExit(1)
 
 
 # Print a usage error message.
@@ -57,7 +56,7 @@ def usage(name: str) -> None:
 # result: opened file as TextIO
 def open_file(name: str, mode: str) -> TextIO:
     try:
-        return open(name, mode)
+        return cast(TextIO, open(name, mode))
     except IOError as e:
         error('{0}: {1}'.format(name, e.strerror))
 
@@ -76,8 +75,7 @@ def write_header(out: TextIO, h: Header) -> None:
 # input: p2 as Pixel
 # result: difference as Pixel
 def pixel_diff(p1: Pixel, p2: Pixel) -> Pixel:
-    return Pixel(abs(p1.red - p2.red), abs(p1.green - p2.green),
-                 abs(p1.blue - p2.blue))
+    return Pixel(abs(p1.red - p2.red), abs(p1.green - p2.green), abs(p1.blue - p2.blue))
 
 
 # Determine the reason for a header mismatch.
@@ -110,9 +108,9 @@ def process_pixels(pixels1: List[Pixel], pixels2: List[Pixel],
     for (idx, (pixel1, pixel2)) in enumerate(zip(pixels1, pixels2)):
         if pixel1 == pixel2:
             print('{} {} {} '.format(header.max_color, header.max_color,
-                                     header.max_color), file=out_analog)
+                                    header.max_color), file=out_analog)
             print('{} {} {} '.format(header.max_color, header.max_color,
-                                     header.max_color), file=out_digital)
+                                    header.max_color), file=out_digital)
         else:
             diff = pixel_diff(pixel1, pixel2)
             print('pixels at <row={}, col={}> differ.  '.format(
@@ -120,8 +118,8 @@ def process_pixels(pixels1: List[Pixel], pixels2: List[Pixel],
                 file=sys.stderr, end='')
             print('{} <-- --> {}'.format(pixel1, pixel2), file=sys.stderr)
             print('{} {} {} '.format(header.max_color - diff.red,
-                                     header.max_color - diff.green, header.max_color - diff.blue),
-                  file=out_analog)
+                                    header.max_color - diff.green, header.max_color - diff.blue),
+                file=out_analog)
             print('0 0 0 '.format(), file=out_digital)
             differ = True
 
@@ -165,11 +163,11 @@ def main(argv: List[str]) -> None:
         else:
             usage(prog_name(argv))
     except utility.MalformedPixelError as err:
-        error(err)
+        error(str(err))
     except utility.P3InvalidHeaderError:
         error(INVALID_P3_FORMAT)
     except utility.PartialPixelError as err:
-        error(err)
+        error(str(err))
 
 
 if __name__ == '__main__':
